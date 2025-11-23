@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.venv/
+venv/
+ENV/
+
+# SQLite DB
+app.db
+
+# VS Code
+.vscode/
+
+# Docker logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Event output
+order_event_files/

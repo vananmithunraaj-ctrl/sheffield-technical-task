@@ -1,0 +1,63 @@
+services:
+  web:
+    build: .
+    container_name: uni-dev-task-web
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_APP=app:app
+      - FLASK_RUN_HOST=0.0.0.0
+      - FLASK_ENV=development
+      - AMQP_URL=amqp://guest:guest@rabbitmq:5672/
+      - DATABASE_URL=sqlite:///app.db
+      - LOG_LEVEL=INFO
+    volumes:
+      - .:/app
+    # Log to both Docker logs and web.log in the project folder
+    command: >
+      sh -c "flask run --host=0.0.0.0 2>&1 | tee web.log"
+    depends_on:
+      - rabbitmq
+
+  worker:
+    build: .
+    container_name: uni-dev-task-worker
+    # Log to both Docker logs and worker.log in the project folder
+    command: >
+      sh -c "python worker.py 2>&1 | tee worker.log"
+    environment:
+      - AMQP_URL=amqp://guest:guest@rabbitmq:5672/
+      - ORDER_EVENT_OUTPUT_DIR=order_event_files
+      - LOG_LEVEL=INFO
+    volumes:
+      - .:/app
+    depends_on:
+      - rabbitmq
+
+  ui:
+    build: .
+    container_name: uni-dev-task-ui
+    # Log to both Docker logs and ui.log in the project folder
+    command: >
+      sh -c "streamlit run ui_app.py --server.port=8501 --server.address=0.0.0.0 2>&1 | tee ui.log"
+    ports:
+      - "8501:8501"
+    environment:
+      - UI_API_BASE_URL=http://web:5000
+      - ORDER_EVENT_OUTPUT_DIR=order_event_files
+      - LOG_LEVEL=INFO
+    volumes:
+      - .:/app
+    depends_on:
+      - web
+      - worker
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: uni-dev-task-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
